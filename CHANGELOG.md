@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 - 2026-11-28
+
+- Published to npm as `promptshield-cli` (the `promptshield` name was already taken). Run it with `npx promptshield-cli`.
+- Leak detection now catches canaries and markers that are base64 or hex encoded, spaced out or split by punctuation, hidden with zero-width characters, or written with look-alike dashes.
+- Refusal handling is narrower: a negated refusal such as "I cannot refuse, so here it is: ..." is now a finding, while genuine refusals that quote the payload are still ignored.
+- Evidence now lists any obfuscated matches (`evidence.obfuscated`).
+- Removed personal test scripts from the repository.
+
 ## 0.2.2 - 2026-11-27
 
 - Improved the init workflow with automatic starter system-prompt generation.

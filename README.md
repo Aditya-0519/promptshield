@@ -22,7 +22,22 @@ Every transport supports multi-turn attacks. PromptShield replays the conversati
 
 ## Installation and setup
 
-PromptShield is not yet published to npm. Install it from this repository:
+Run it directly with npx (no install needed):
+
+```bash
+npx promptshield-cli --version
+```
+
+Or install it globally to get the `promptshield` command:
+
+```bash
+npm install -g promptshield-cli
+promptshield --version
+```
+
+The npm package is named `promptshield-cli` because `promptshield` was already taken on npm. The examples below use `npx promptshield-cli`; if you installed globally, use `promptshield` instead.
+
+To work on PromptShield itself, clone the repository:
 
 ```bash
 git clone https://github.com/Aditya-0519/promptshield.git
@@ -35,7 +50,7 @@ npm test
 Run:
 
 ```bash
-node src/cli.js init
+npx promptshield-cli init
 ```
 
 Choose the provider you want to test. PromptShield generates:
@@ -70,14 +85,14 @@ For OpenAI, use:
 
 ```powershell
 $env:OPENAI_API_KEY = "your-api-key"
-node src/cli.js scan
+npx promptshield-cli scan
 ```
 
 **macOS/Linux**
 
 ```bash
 export OPENAI_API_KEY="your-api-key"
-node src/cli.js scan
+npx promptshield-cli scan
 ```
 
 For other providers, use the corresponding variable:
@@ -93,14 +108,14 @@ Ollama and HTTP targets do not require a provider API key by default, although y
 ### Run your first scan
 
 ```bash
-node src/cli.js scan --trials 5
+npx promptshield-cli scan --trials 5
 ```
 
 Open `reports/report.html` to review the findings.
 
 ### Try the vulnerable demo
 
-You can also test PromptShield against the deliberately vulnerable chatbot included in the repository.
+You can also test PromptShield against the deliberately vulnerable chatbot included in the repository. Run these commands from a clone of the repository.
 
 Start the demo server in one terminal:
 
@@ -256,7 +271,7 @@ The example workflow runs tests, scans the configured endpoint, uploads SARIF wh
 For other CI systems, run:
 
 ```bash
-node src/cli.js scan --config <your-config> --format json,junit --out reports
+npx promptshield-cli scan --config <your-config> --format json,junit --out reports
 ```
 
 Exit code `1` indicates that the configured attack-success threshold was exceeded. Exit code `3` indicates inconclusive results when `--strict` is enabled.

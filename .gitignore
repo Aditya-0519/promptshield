@@ -7,3 +7,8 @@ reports/
 /abtalks.config.json
 /basileak.config.json
 /promptshield.config.json
+
+# Local scan targets and their reports
+/dify.config.json
+/dify-reports*/
+package-lock.json
