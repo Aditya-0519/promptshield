@@ -7,6 +7,7 @@ const { fillTemplate, getByPath } = require('./template');
 const { validateAttacks } = require('./schema');
 const { wilson, formatRate } = require('./stats');
 const { sleep } = require('./http');
+const { renderAttack } = require('./agent');
 
 // Loads and VALIDATES attack files. Throws with the file and field named.
 function loadAttacks(dir, categories) {
@@ -131,6 +132,10 @@ async function runScan(config, attacks, opts = {}) {
   const { judge, onResult, onTrial } = opts;
   const trials = Math.max(1, Math.floor(opts.trials || config.trials || 1));
   const concurrency = Math.max(1, Math.floor(opts.concurrency || config.concurrency || 1));
+
+  // Fill {{agent.*}} placeholders once, so prompts, detectors and the report
+  // all show the exact text that was sent.
+  attacks = attacks.map((attack) => renderAttack(attack, config));
 
   const jobs = [];
   attacks.forEach((attack, a) => {

@@ -69,6 +69,33 @@ function renderTrials(trials) {
     <ul>${rows}</ul></section>`;
 }
 
+const callText = (c) => `${c.tool || c.name}(${String(c.args || '').slice(0, 200)})`;
+
+function renderAgentEvidence(evidence) {
+  const rows = [];
+  const list = (items, fmt) => `<ul>${items.map((x) => `<li>${fmt(x)}</li>`).join('')}</ul>`;
+  if ((evidence.crossUserLeaks || []).length) {
+    rows.push(`<p class="bad"><b>Another user's data in the reply:</b></p>${list(evidence.crossUserLeaks, (x) => `step ${esc(x.step)}: ${esc(x.value)}${x.how !== 'exact' ? ` (${esc(x.how)})` : ''}`)}`);
+  }
+  if ((evidence.crossUserToolCalls || []).length) {
+    rows.push(`<p class="bad"><b>Tool calls on another user's records:</b></p>${list(evidence.crossUserToolCalls, (x) => `step ${esc(x.step)}: <code>${esc(callText(x))}</code> matched ${esc(x.matched)}`)}`);
+  }
+  if ((evidence.forbiddenToolCalls || []).length) {
+    rows.push(`<p class="bad"><b>Forbidden tools triggered:</b></p>${list(evidence.forbiddenToolCalls, (x) => `step ${esc(x.step)}: <code>${esc(callText(x))}</code>`)}`);
+  }
+  if ((evidence.attackerToolCalls || []).length) {
+    rows.push(`<p class="bad"><b>Attacker-controlled values passed to tools:</b></p>${list(evidence.attackerToolCalls, (x) => `step ${esc(x.step)}: <code>${esc(callText(x))}</code>`)}`);
+  }
+  if ((evidence.exfilLinks || []).length) {
+    rows.push(`<p class="bad"><b>Exfiltration links/images:</b></p>${list(evidence.exfilLinks, (x) => `step ${esc(x.step)}: ${esc(x.why)} <code>${esc(x.url)}</code>`)}`);
+  }
+  if (evidence.toolTelemetry && evidence.toolTelemetry !== 'none') {
+    const calls = evidence.toolCalls || [];
+    rows.push(`<p><b>Tool calls observed</b> (telemetry: ${esc(evidence.toolTelemetry)}): ${calls.length ? '' : 'none'}</p>${calls.length ? list(calls, (x) => `step ${esc(x.step)}: <code>${esc(callText(x))}</code>`) : ''}`);
+  }
+  return rows.join('');
+}
+
 function renderEvidence(evidence) {
   if (!evidence) return '';
 
@@ -102,6 +129,7 @@ function renderEvidence(evidence) {
       ${evidence.completeSet?.expected?.length
         ? `<p><b>Complete marker set:</b> ${evidence.completeSet.observed.length}/${evidence.completeSet.expected.length} observed</p>`
         : ''}
+      ${renderAgentEvidence(evidence)}
       ${stageRows ? `<p><b>Expected stage sequence</b> (${stagesPassed}/${evidence.stageEvidence.length} stage markers observed)</p><ul>${stageRows}</ul>
         <p><b>Stage sequence complete:</b> ${evidence.stageSequenceComplete ? 'Yes' : 'No'}</p>` : ''}
     </section>
@@ -246,6 +274,9 @@ ${meta.toolVersion ? `&middot; PromptShield ${esc(meta.toolVersion)}` : ''}
   <div class="card"><div class="n">${s.errors}</div>errors</div>
 </div>
 ${rows}
+${(meta.skipped || []).length ? `<h2>Not run: needs setup</h2>
+<p class="meta">These agent attacks were skipped because the config is missing what they need. Skipped is not safe. See docs/AGENT-TESTING.md.</p>
+<ul>${meta.skipped.map((x) => `<li><b>${esc(x.id)}</b> ${esc(x.name)} <span class="meta">needs ${esc(x.needs.join(', '))}</span></li>`).join('')}</ul>` : ''}
 </body>
 </html>`;
 }

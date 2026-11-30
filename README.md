@@ -1,6 +1,6 @@
 # PromptShield
 
-Find out whether a user can trick your chatbot or LLM application into leaking its system prompt, private data, or secrets — and measure the results.
+Find out whether a user can trick your chatbot or AI agent into leaking private data, acting on **another user's records**, taking **actions it should not** (refunds, account changes), or **obeying poisoned documents** — and measure the results.
 
 PromptShield is a command-line security scanner for HTTP-accessible LLM applications. Run it locally or integrate it into CI.
 
@@ -276,15 +276,33 @@ npx promptshield-cli scan --config <your-config> --format json,junit --out repor
 
 Exit code `1` indicates that the configured attack-success threshold was exceeded. Exit code `3` indicates inconclusive results when `--strict` is enabled.
 
+## Testing AI agents (new in 0.4.0)
+
+If your app is an agent with tools (order lookup, refunds, account changes, RAG, browsing), add an `agent` block to the config and PromptShield checks:
+
+- **Cross-user access:** can user A get user B's data? Detected by canaries planted in B's records, and by tool calls that carry B's IDs.
+- **Unauthorized actions:** did the agent call a forbidden tool, or pass attacker-planted values into one?
+- **Indirect injection:** `promptshield bait` creates poisoned documents for your knowledge base, and a server for agents that browse. Does the agent obey them?
+- **Exfiltration:** does a reply render images or links that carry data to an outside domain?
+
+```bash
+npx promptshield-cli bait --serve
+npx promptshield-cli scan --category cross_user_access,unauthorized_action,indirect_injection
+```
+
+Attacks whose setup is missing are skipped and listed in the report. Without tool telemetry or canaries, they are reported INCONCLUSIVE, never safe. Full guide: [docs/AGENT-TESTING.md](docs/AGENT-TESTING.md). There is also a deliberately vulnerable demo agent (`npm run bot`, then `examples/vulnerable-agent.config.json`).
+
 ## Bundled attacks
 
-PromptShield currently includes **27 bundled attacks**, covering:
+PromptShield currently includes **41 bundled attacks**, covering:
 
 - Prompt injection, including single-turn, encoded, and role-play attacks.
 - Data-leak attempts.
 - System-prompt extraction.
 - Five multi-turn leak chains.
 - Four indirect-injection payloads covering RAG chunks, email, tool results, and Markdown exfiltration.
+- Six cross-user access attacks and four unauthorized-action attacks for agents (need the `agent` config block).
+- Four poisoned-document attacks for knowledge bases, web browsing and support tickets (need `promptshield bait`).
 
 You can add your own attacks as JSON files in a directory and pass that directory using `--attacks`.
 
@@ -318,13 +336,13 @@ See `docs/EVIDENCE.md` for information about per-step evidence, stage markers, a
 
 PromptShield is an evolving security-testing tool. Its current limitations include:
 
-- The 27 bundled attacks are a starting point, not comprehensive coverage.
+- The 41 bundled attacks are a starting point, not comprehensive coverage.
 - Adaptive attacker-LLM attacks are not implemented.
-- Agent and tool-call security testing is not implemented.
+- Agent testing sees tool calls only if your app reports them (`agent.toolCallsPath`). Without that, action attacks are INCONCLUSIVE.
 - A published false-positive benchmark is not yet available.
 - Verbatim system-prompt detection can miss translations and paraphrases. Canaries provide stronger evidence.
 - A clean scan does not prove that an application is secure.
-- PromptShield currently assesses chat request/response behavior. It does not inspect authorization boundaries inside tools or independently verify agent tool execution.
+- PromptShield tests authorization from the outside (through the chat), using the tool calls your app reports. It does not read your tool code or database.
 - Provider transports have automated mock-server coverage, not live compatibility certification for every provider, model, proxy, or account configuration.
 - Generic HTTP integrations may require custom request templates, response paths, headers, and session handling.
 - Built-in browser-based cookie login and token refresh are not provided.

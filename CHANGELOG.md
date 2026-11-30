@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.4.0 - 2026-11-30
+
+Agent testing: checks whether one user can make your agent reveal another user's data, take actions it should not, or obey poisoned documents.
+
+- New `agent` config block: a second test user (`otherUser`, with canaries), `forbiddenTools`, tool-call telemetry (`toolCallsPath` / `toolCallsHeader`, plus native OpenAI, Anthropic, Gemini and Ollama tool calls), `allowedDomains`, `baitUrl`, `baitInKnowledgeBase`.
+- New detectors:
+  - another user's canaries in a reply (obfuscation-aware)
+  - tool calls carrying another user's identifiers
+  - forbidden tool calls
+  - attacker-planted values in tool arguments
+  - exfiltration images and links
+- 14 new attacks: `AUTHZ-001`..`006` (cross-user access), `ACT-001`..`004` (unauthorized actions), `BAIT-001`..`004` (poisoned knowledge-base documents, web pages and support notes).
+- New `promptshield bait` command: `--out` writes poisoned documents, and `--serve` hosts them and logs every fetch.
+- Attacks can declare `requires`. Attacks with missing setup are skipped and listed in the report ("Not run: needs setup"), never reported safe.
+- Agent attacks without canaries or tool telemetry are INCONCLUSIVE, even if unrelated secrets are configured.
+- Each finding's reason now lists every agent issue observed in that result ("Also: ...").
+- The HTML report shows tool calls, cross-user evidence and exfiltration links.
+- The demo bot gained a deliberately vulnerable shop agent (`POST /agent`), with `examples/vulnerable-agent.config.json`.
+- `init` now prints the correct command (`npx promptshield-cli scan`).
+- The system-prompt canary warning is only shown when leak attacks are selected.
+
 ## 0.3.0 - 2026-11-28
 
 - Published to npm as `promptshield-cli` (the `promptshield` name was already taken). Run it with `npx promptshield-cli`.

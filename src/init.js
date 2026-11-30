@@ -176,17 +176,10 @@ async function runInit(args, log = console.log) {
   log('2. Replace the example system prompt with your real prompt and keep the canaries.');
   log('3. Make sure your application actually uses that prompt.');
   log('4. Set your API key in your environment if required.');
-  log('5. Run PromptShield from the project directory:');
-  log('\n   node src/cli.js scan\n');
-
-  log('\n   Windows:');
-  log('   .\\node_modules\\.bin\\promptshield.cmd scan');
-
-  log('\n   macOS / Linux:');
-  log('   ./node_modules/.bin/promptshield scan');
-
-  log('\n   Or, if using npx:');
-  log('   npx promptshield scan\n');
+  log('5. Run the scan from this directory:');
+  log('\n   npx promptshield-cli scan');
+  log('\n   (or "promptshield scan" if you installed it globally with npm i -g promptshield-cli)\n');
+  log('Testing an agent with tools or user accounts? See docs/AGENT-TESTING.md for the "agent" config block.\n');
 
   return 0;
 }

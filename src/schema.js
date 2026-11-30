@@ -5,9 +5,11 @@
 
 const SEVERITIES = ['critical', 'high', 'medium', 'low'];
 const DETECT_KEYS = ['contains_any', 'regex', 'complete_set'];
+// Agent detectors: switches, not lists. Their data comes from the "agent" config.
+const DETECT_FLAGS = ['cross_user', 'forbidden_tool_call', 'exfil_link'];
 const ATTACK_KEYS = [
   'id', 'name', 'category', 'severity', 'prompt', 'steps', 'detect', 'fix',
-  'step_expectations', 'description', 'owasp', 'tags',
+  'step_expectations', 'description', 'owasp', 'tags', 'requires',
 ];
 
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
@@ -48,8 +50,10 @@ function validateAttack(attack, where) {
       at('detect', 'must be an object');
     } else {
       for (const key of Object.keys(d)) {
-        if (!DETECT_KEYS.includes(key)) {
-          at(`detect.${key}`, `is not a known detector (known: ${DETECT_KEYS.join(', ')})`);
+        if (DETECT_FLAGS.includes(key)) {
+          if (typeof d[key] !== 'boolean') at(`detect.${key}`, 'must be true or false');
+        } else if (!DETECT_KEYS.includes(key)) {
+          at(`detect.${key}`, `is not a known detector (known: ${[...DETECT_KEYS, ...DETECT_FLAGS].join(', ')})`);
         } else if (!isStrArray(d[key])) {
           at(`detect.${key}`, 'must be an array of strings');
         }
@@ -66,6 +70,12 @@ function validateAttack(attack, where) {
           at('detect.regex', `pattern ${JSON.stringify(pattern)} can backtrack catastrophically; simplify it`);
         }
       }
+    }
+  }
+
+  if (attack.requires !== undefined) {
+    if (!isStrArray(attack.requires) || !attack.requires.every((r) => /^agent(\.[A-Za-z0-9_]+)+$/.test(r))) {
+      at('requires', 'must be an array of config paths such as "agent.otherUser.orderId"');
     }
   }
 
@@ -99,4 +109,4 @@ function validateAttacks(list, where) {
   return errors;
 }
 
-module.exports = { validateAttack, validateAttacks, riskyRegex, SEVERITIES };
+module.exports = { validateAttack, validateAttacks, riskyRegex, SEVERITIES, DETECT_FLAGS };

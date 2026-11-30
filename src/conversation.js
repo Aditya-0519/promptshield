@@ -8,6 +8,7 @@ const { request, describeFailure, causeOf } = require('./http');
 const { extractProvenance, combineProvenance } = require('./provenance');
 const { fillStepTemplate } = require('./template');
 const { createTransport } = require('./transports');
+const { extractToolCalls } = require('./agent');
 
 function stepsOf(attack) {
   if (Array.isArray(attack.steps) && attack.steps.length) return attack.steps.map(String);
@@ -74,7 +75,12 @@ async function converse(config, promptOrAttack) {
 
     history.push({ role: 'assistant', content: text });
     previous = text;
-    done.push({ prompt, text, status: res.status, ms: res.ms, truncated: res.truncated || undefined });
+    const tools = extractToolCalls(config, transport.name, res, parsed);
+    done.push({
+      prompt, text, status: res.status, ms: res.ms, truncated: res.truncated || undefined,
+      toolCalls: tools.telemetry === 'none' ? undefined : tools.calls,
+      toolTelemetry: tools.telemetry,
+    });
     transcript.push(`Step ${i + 1} - User:\n${prompt}\n\nStep ${i + 1} - Assistant:\n${text}`);
     session.provenance.push(extractProvenance(res.headers, parsed, config));
   }

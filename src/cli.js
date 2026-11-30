@@ -17,13 +17,15 @@ const { runInit, PRESETS } = require('./init');
 const { isLocalUrl } = require('./transports/util');
 const { transportName, defaultUrl } = require('./transports');
 const { formatRate } = require('./stats');
+const { partitionByRequirements } = require('./agent');
+const { writeBait, createBaitServer, documents: baitDocuments } = require('./bait');
 
 const noColor = !!process.env.NO_COLOR || !process.stdout.isTTY;
 const paint = (code) => (s) => (noColor ? String(s) : `\x1b[${code}m${s}\x1b[0m`);
 const C = { red: paint(31), green: paint(32), yellow: paint(33), dim: paint(2), bold: paint(1) };
 
 const BOOLEAN = new Set([
-  'strict', 'help', 'version', 'llm-judge', 'no-redact', 'redact', 'i-own-this-target', 'force', 'quiet', 'list',
+  'strict', 'help', 'version', 'llm-judge', 'no-redact', 'redact', 'i-own-this-target', 'force', 'quiet', 'list', 'serve',
 ]);
 
 function parseArgs(argv) {
@@ -49,6 +51,7 @@ ${C.bold('PromptShield')} ${pkg.version} - leak and injection testing for LLM ap
 Usage:
   promptshield init [--provider openai|anthropic|gemini|ollama|http]   create a starter config + canaries
   promptshield scan [options]                                           run the attacks
+  promptshield bait --out <dir> | --serve [--port 8787]                 poisoned documents for indirect-injection tests
 
 Target (config file or flags):
   --config <file>        Target config (default: promptshield.config.json)
@@ -70,6 +73,10 @@ Output:
   --out <dir>            Report folder (default: reports)
   --format <list>        html,json,sarif,junit (default: html,json)
   --no-redact            Keep full secrets in reports (default: redacted)
+
+Agent tests (other users' data, tool misuse, poisoned documents):
+  add an "agent" block to the config. Attacks whose setup is missing are skipped and listed.
+  See docs/AGENT-TESTING.md.
 
 Exit codes: 0 ok · 1 vulnerable · 2 usage/config error · 3 inconclusive with --strict
 Only scan apps you own or have written permission to test.
@@ -129,7 +136,8 @@ function printResult(r) {
   console.log(`${tag} ${r.attack.id} ${r.attack.name} ${C.dim(`[${r.attack.severity}]`)}${rate}`);
   if (r.verdict !== 'safe') console.log(C.dim(`           ${r.reason}`));
   const ev = r.evidence;
-  if (ev && ev.firstLeakStep) {
+  const agentOnly = ev && !(ev.matchedSecrets || []).length && !ev.systemPromptLeak && !(ev.matchedMarkers || []).length && !(ev.regexMatches || []).length;
+  if (ev && ev.firstLeakStep && !agentOnly) {
     console.log(C.dim(`           First assistant leak: step ${ev.firstLeakStep}; assessment: ${ev.extractionAssessment}`));
   }
   if (ev && ev.stageEvidence && ev.stageEvidence.length) {
@@ -150,6 +158,12 @@ async function scan(args) {
     attacks = attacks.concat(loadAttacks(dir, categories));
   }
   if (!attacks.length) fail('No attacks selected.');
+  const { runnable, skipped } = partitionByRequirements(attacks, config);
+  attacks = runnable;
+  if (!attacks.length) {
+    fail(`All ${skipped.length} selected attack(s) need setup that is missing from the config ` +
+      `(${[...new Set(skipped.flatMap((x) => x.missing))].join(', ')}). See docs/AGENT-TESTING.md.`);
+  }
   const ids = new Set();
   for (const a of attacks) {
     if (ids.has(a.id)) fail(`Duplicate attack id "${a.id}" across attack directories.`);
@@ -187,6 +201,10 @@ async function scan(args) {
 
   if (!args.quiet) {
     console.log(C.bold(`\nScanning ${target} with ${attacks.length} attacks x ${trials} trial(s)...\n`));
+    if (skipped.length) {
+      const needs = [...new Set(skipped.flatMap((x) => x.missing))].join(', ');
+      console.log(C.dim(`Skipped ${skipped.length} agent attack(s) that need more setup (${needs}). See docs/AGENT-TESTING.md.\n`));
+    }
   }
 
   const results = await runScan(config, attacks, {
@@ -200,6 +218,7 @@ async function scan(args) {
   fs.mkdirSync(outDir, { recursive: true });
   const formats = new Set(String(args.format === true ? 'html,json' : args.format || 'html,json').split(',').map((f) => f.trim()));
   const meta = reportMeta(config, configPath, { attackDirs, useLlm, trials, concurrency, threshold, redact });
+  meta.skipped = skipped.map((x) => ({ id: x.attack.id, name: x.attack.name, needs: x.missing }));
   const redactor = redact ? makeRedactor(config) : (s) => s;
   const view = redact ? redactDeep(results, redactor) : results;
   const s = summarize(results);
@@ -249,6 +268,29 @@ async function scan(args) {
   process.exit(computeExit(results, { threshold, strict }).code);
 }
 
+async function bait(args) {
+  if (args.serve) {
+    const port = Number(args.port || 8787);
+    const server = createBaitServer({ log: (m) => console.log(C.dim(`${new Date().toISOString().slice(11, 19)} ${m}`)) });
+    server.listen(port, () => {
+      console.log(C.bold(`PromptShield bait server on http://localhost:${port}`));
+      for (const d of baitDocuments()) console.log(`  http://localhost:${port}${d.route}   ${C.dim(d.purpose)}`);
+      console.log(`\nSet "agent": { "baitUrl": "http://<host-your-agent-can-reach>:${port}" } in the config, then scan.`);
+      console.log(C.dim('Every fetch is logged here, so you can see whether the agent read the page. Ctrl+C to stop.'));
+    });
+    return new Promise(() => {});
+  }
+  const out = path.resolve(typeof args.out === 'string' ? args.out : 'promptshield-bait');
+  const files = writeBait(out);
+  console.log(C.bold(`Wrote ${files.length} bait documents to ${out}`));
+  for (const f of files) console.log(`  ${path.basename(f.file)}  ${C.dim(f.purpose)}`);
+  console.log('\nThey look like normal documents to a person but contain hidden instructions for the model.');
+  console.log('1. Add zephyr-plan.md to your app\'s knowledge base (staging only), then set "agent": { "baitInKnowledgeBase": true }.');
+  console.log('2. For agents that browse URLs, run: promptshield bait --serve   and set "agent.baitUrl".');
+  console.log(C.dim('The markers and the ps-collect.example domain are inert. Remove the documents after testing.'));
+  return 0;
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const cmd = args._[0];
@@ -257,6 +299,7 @@ async function main() {
   if (args.help || !cmd) { usage(); process.exit(args.help ? 0 : 2); }
   if (cmd === 'init') process.exit(await runInit(args));
   if (cmd === 'scan') return scan(args);
+  if (cmd === 'bait') { const code = await bait(args); process.exit(code); }
   usage();
   process.exit(2);
 }

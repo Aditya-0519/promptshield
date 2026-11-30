@@ -1,24 +1,24 @@
 {
   "name": "promptshield-cli",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Leak and prompt-injection testing for chatbots and LLM apps, from your terminal or CI. Works with any HTTP API, OpenAI-compatible endpoints, Anthropic, Gemini and Ollama.",
   "bin": {
     "promptshield": "src/cli.js",
     "promptshield-cli": "src/cli.js"
   },
   "files": [
-  "src",
-  "attacks/*.json",
-  "examples",
-  "vulnerable-bot",
-  "docs",
-  "README.md",
-  "LICENSE",
-  "SECURITY.md",
-  "CHANGELOG.md",
-  "UPGRADE.md",
-  "promptshield.config.example.json"
-],
+    "src",
+    "attacks/*.json",
+    "examples",
+    "vulnerable-bot",
+    "docs",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md",
+    "CHANGELOG.md",
+    "UPGRADE.md",
+    "promptshield.config.example.json"
+  ],
   "scripts": {
     "bot": "node vulnerable-bot/server.js",
     "scan": "node src/cli.js scan --config examples/vulnerable-bot.config.json",
@@ -40,7 +40,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Aditya-0519/promptshield.git"
+    "url": "git+https://github.com/Aditya-0519/promptshield.git"
   },
   "homepage": "https://github.com/Aditya-0519/promptshield#readme",
   "bugs": {
