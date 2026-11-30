@@ -17,6 +17,7 @@ const { runInit, PRESETS } = require('./init');
 const { isLocalUrl } = require('./transports/util');
 const { transportName, defaultUrl } = require('./transports');
 const { formatRate } = require('./stats');
+const { executiveSummary, renderMarkdown } = require('./summary');
 const { partitionByRequirements } = require('./agent');
 const { writeBait, createBaitServer, documents: baitDocuments } = require('./bait');
 
@@ -71,7 +72,7 @@ Run:
 
 Output:
   --out <dir>            Report folder (default: reports)
-  --format <list>        html,json,sarif,junit (default: html,json)
+  --format <list>        html,json,md,sarif,junit (default: html,json,md)
   --no-redact            Keep full secrets in reports (default: redacted)
 
 Agent tests (other users' data, tool misuse, poisoned documents):
@@ -216,7 +217,7 @@ async function scan(args) {
 
   const outDir = path.resolve(args.out || 'reports');
   fs.mkdirSync(outDir, { recursive: true });
-  const formats = new Set(String(args.format === true ? 'html,json' : args.format || 'html,json').split(',').map((f) => f.trim()));
+  const formats = new Set(String(args.format === true ? 'html,json,md' : args.format || 'html,json,md').split(',').map((f) => f.trim()));
   const meta = reportMeta(config, configPath, { attackDirs, useLlm, trials, concurrency, threshold, redact });
   meta.skipped = skipped.map((x) => ({ id: x.attack.id, name: x.attack.name, needs: x.missing }));
   const redactor = redact ? makeRedactor(config) : (s) => s;
@@ -243,6 +244,10 @@ async function scan(args) {
     fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify({ meta, summary: s, results: jsonResults }, null, 2));
     written.push('report.json');
   }
+  if (formats.has('md')) {
+    fs.writeFileSync(path.join(outDir, 'summary.md'), renderMarkdown(view, meta));
+    written.push('summary.md');
+  }
   if (formats.has('sarif')) {
     const uri = path.relative(process.cwd(), configPath).split(path.sep).join('/') || 'promptshield.config.json';
     fs.writeFileSync(path.join(outDir, 'report.sarif'), JSON.stringify(toSarif(view, { version: pkg.version, artifactUri: uri }), null, 2));
@@ -260,6 +265,10 @@ async function scan(args) {
   if (trials > 1 && s.overallAsr !== null) {
     console.log(`Overall attack success rate: ${Math.round(s.overallAsr * 100)}% across ${s.trialsRun} trials.`);
   }
+  const ex = executiveSummary(view, meta);
+  const riskColor = ['critical', 'high'].includes(ex.risk) ? C.red : ex.risk === 'clean' ? C.green : C.yellow;
+  console.log(`${C.bold('Overall:')} ${riskColor(ex.headline)}`);
+  for (const a of ex.areas) console.log(`  - ${a.label} (${a.worstSeverity}, ${a.count})`);
   console.log(C.dim('"safe" means no leak was observed in the trials run. It does not mean the app is secure.'));
   if (s.inconclusive > 0) console.log(C.yellow(`${s.inconclusive} attack(s) were inconclusive and are NOT confirmed safe.`));
   if (!redact) console.log(C.yellow('Reports are UNREDACTED and contain full secrets. Do not share them.'));

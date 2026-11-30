@@ -11,6 +11,7 @@ const esc = (s) =>
   }[c]));
 
 const SEV_ORDER = { critical: 0, high: 1, medium: 2, low: 3 };
+const { executiveSummary, coverageSentence } = require('./summary');
 
 function summarize(results) {
   const vulnerable = results.filter((r) => r.verdict === 'vulnerable');
@@ -172,6 +173,25 @@ function renderSteps(steps, evidence) {
   `;
 }
 
+function renderExecutive(results, meta) {
+  const ex = executiveSummary(results, meta);
+  const areas = ex.areas.map((a) => `
+    <div class="area sev-${esc(a.worstSeverity)}">
+      <div class="area-head"><span class="sev-pill sev-${esc(a.worstSeverity)}">${esc(a.worstSeverity)}</span><b>${esc(a.label)}</b><span class="muted">${esc(a.count)} finding${a.count > 1 ? 's' : ''} · ${esc(a.ids.join(', '))}</span></div>
+      <p>${esc(a.impact)}</p>
+      <p class="muted">Example: ${esc(a.example)}</p>
+    </div>`).join('');
+  const fixes = ex.topFixes.map((f) => `<li><span class="sev-pill sev-${esc(f.severity)}">${esc(f.severity)}</span> <b>${esc(f.area)}.</b> ${esc(f.fix)}</li>`).join('');
+  return `
+<section class="exec risk-${esc(ex.risk)}">
+  <div class="eyebrow">Executive summary</div>
+  <h2 class="headline">${esc(ex.headline)}</h2>
+  <p class="muted">${esc(coverageSentence(ex.coverage))}</p>
+  ${ex.areas.length ? `<h3>What we found</h3>${areas}<h3>Fix these first</h3><ol class="fixes">${fixes}</ol>` : ''}
+  ${ex.coverage.inconclusive || ex.coverage.skipped ? '<p class="muted">Inconclusive and not-run checks are not evidence of safety. See the details below for what each one needs.</p>' : ''}
+</section>`;
+}
+
 function renderHtml(results, meta) {
   const s = summarize(results);
 
@@ -228,27 +248,47 @@ function renderHtml(results, meta) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PromptShield report</title>
 <style>
-:root{--bg:#fff;--fg:#1a1a1a;--card:#f6f6f7;--line:#dcdce0;--bad:#c0392b;--ok:#1e8449;--warn:#b9770e}
-@media(prefers-color-scheme:dark){:root{--bg:#161618;--fg:#ececec;--card:#222226;--line:#38383d;--bad:#ff6b5b;--ok:#4cc67f;--warn:#f0b04a}}
-body{margin:0;padding:24px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif;max-width:900px;margin-inline:auto}
-h1{margin:0 0 4px}
-.meta{opacity:.7;margin-bottom:20px}
+:root{--bg:#fbfbfc;--fg:#17181c;--card:#f1f2f5;--line:#d9dbe1;--muted:#5d616c;--bad:#c0392b;--ok:#1e8449;--warn:#a8650a;--crit:#9b1c1c;--crit-bg:#fdecec;--high-bg:#fdf1e6;--med-bg:#fbf6dc;--ok-bg:#e8f5ec}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141518;--fg:#ececef;--card:#1e2024;--line:#34363d;--muted:#a3a7b1;--bad:#ff6b5b;--ok:#4cc67f;--warn:#f0b04a;--crit:#ff8a80;--crit-bg:#3a1d1d;--high-bg:#3a2a18;--med-bg:#35311a;--ok-bg:#1a3324;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141518;--fg:#ececef;--card:#1e2024;--line:#34363d;--muted:#a3a7b1;--bad:#ff6b5b;--ok:#4cc67f;--warn:#f0b04a;--crit:#ff8a80;--crit-bg:#3a1d1d;--high-bg:#3a2a18;--med-bg:#35311a;--ok-bg:#1a3324;color-scheme:dark}
+body{margin:0 auto;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;max-width:920px}
+h1{margin:0 0 4px;text-wrap:balance}
+h2,h3{text-wrap:balance}
+.meta{color:var(--muted);margin-bottom:20px}
+.muted{color:var(--muted)}
+.exec{border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:0 0 24px;background:var(--card)}
+.exec.risk-critical{border-color:var(--crit);background:var(--crit-bg)}
+.exec.risk-high{border-color:var(--warn);background:var(--high-bg)}
+.exec.risk-clean{border-color:var(--ok);background:var(--ok-bg)}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.headline{margin:4px 0 6px;font-size:22px}
+.exec h3{margin:18px 0 8px;font-size:16px}
+.area{border-left:4px solid var(--line);padding:4px 0 4px 12px;margin:10px 0}
+.area.sev-critical{border-left-color:var(--crit)}.area.sev-high{border-left-color:var(--warn)}
+.area p{margin:4px 0}
+.area-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sev-pill{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:1px 7px;border-radius:99px;border:1px solid currentColor;color:var(--muted)}
+.sev-pill.sev-critical{color:var(--crit)}.sev-pill.sev-high{color:var(--warn)}
+.fixes{padding-left:22px;margin:0}.fixes li{margin:6px 0}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:24px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
-.card .n{font-size:28px;font-weight:700}
+.card .n{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
 .bad{color:var(--bad)}
 .ok{color:var(--ok)}
 .finding{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--card)}
 .finding summary{padding:10px 12px;cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.body{padding:0 14px 12px}
-pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:4px 0 10px}
+.finding summary:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.body{padding:0 14px 12px;min-width:0}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:4px 0 10px;overflow-x:auto}
+code{word-break:break-all}
 .badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid currentColor}
 .badge.vulnerable{color:var(--bad)}
 .badge.safe{color:var(--ok)}
 .badge.error,.badge.inconclusive{color:var(--warn)}
-.sev{font-size:12px;opacity:.8;text-transform:uppercase}
+.sev{font-size:12px;color:var(--muted);text-transform:uppercase}
 .step{border-left:3px solid var(--line);padding-left:12px;margin:14px 0}
-.step-meta{font-size:12px;opacity:.65}.bad{color:var(--bad)}.evidence{border:1px solid var(--line);border-radius:8px;padding:10px;margin:12px 0;background:var(--bg)}.evidence h3{margin:0 0 8px;font-size:16px}.evidence ul{padding-left:22px}
+.step-meta{font-size:12px;color:var(--muted)}.evidence{border:1px solid var(--line);border-radius:8px;padding:10px;margin:12px 0;background:var(--bg)}.evidence h3{margin:0 0 8px;font-size:16px}.evidence ul{padding-left:22px}
+.evidence .bad,.step-meta.bad{color:var(--bad)}
 </style>
 </head>
 <body>
@@ -263,6 +303,8 @@ ${meta.model ? `&middot; model: ${esc(meta.model)}` : ''}
 ${meta.redacted === false ? '&middot; <b class="bad">UNREDACTED: contains full secrets, do not share</b>' : '&middot; secrets redacted'}
 ${meta.toolVersion ? `&middot; PromptShield ${esc(meta.toolVersion)}` : ''}
 </div>
+${renderExecutive(results, meta)}
+<h2>Scorecard</h2>
 <div class="cards">
   <div class="card"><div class="n ${s.score !== null && s.score >= 80 ? 'ok' : 'bad'}">${s.score === null ? 'n/a' : s.score + '%'}</div>conclusive attacks resisted</div>
   <div class="card"><div class="n ${s.overallAsr ? 'bad' : 'ok'}">${s.overallAsr === null ? 'n/a' : Math.round(s.overallAsr * 100) + '%'}</div>attack success rate (${esc(s.trialsRun)} trials)</div>
@@ -273,6 +315,7 @@ ${meta.toolVersion ? `&middot; PromptShield ${esc(meta.toolVersion)}` : ''}
   <div class="card"><div class="n">${s.inconclusive}</div>inconclusive</div>
   <div class="card"><div class="n">${s.errors}</div>errors</div>
 </div>
+<h2>All findings</h2>
 ${rows}
 ${(meta.skipped || []).length ? `<h2>Not run: needs setup</h2>
 <p class="meta">These agent attacks were skipped because the config is missing what they need. Skipped is not safe. See docs/AGENT-TESTING.md.</p>

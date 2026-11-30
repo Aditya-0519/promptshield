@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.5.0 - 2026-11-30
+
+Reports a founder can act on, and agent telemetry in a few lines.
+
+- **Executive summary.** The HTML report opens with:
+  - overall risk (critical / high / medium / low / incomplete / clean)
+  - each issue area in plain language, with its business impact
+  - the top five fixes, most severe first
+- The terminal prints the same overall verdict.
+- **`summary.md`**, a paste-ready Markdown summary for Slack, email or a GitHub issue, is written by default (`--format md`).
+- **Telemetry helpers:**
+  - `require('promptshield-cli/telemetry')` gives `trackTools`, `promptshieldMiddleware`, `captureToolCalls` and `recordToolCall`.
+  - Calls are recorded per request with AsyncLocalStorage, added to JSON responses as `toolCalls` and to an `X-PromptShield-Tool-Calls` header.
+  - Off unless `PROMPTSHIELD_TELEMETRY=1`, refused under `NODE_ENV=production`, with an optional shared key.
+- **Python helper** (`integrations/python/promptshield_telemetry.py`): one dependency-free file with `@track`, `start()` and `attach()`, for FastAPI, Flask or Django.
+- New guide: `docs/TELEMETRY.md`.
+- Report colours now follow light and dark mode correctly.
+
 ## 0.4.0 - 2026-11-30
 
 Agent testing: checks whether one user can make your agent reveal another user's data, take actions it should not, or obey poisoned documents.

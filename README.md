@@ -236,7 +236,7 @@ Available options:
 --attacks <directories>  Additional attack directories
 --strict                 Return inconclusive exit code when results are inconclusive
 --llm-judge               Enable the LLM judge
---format <formats>       html,json,sarif,junit
+--format <formats>       html,json,md,sarif,junit (default: html,json,md)
 --out <directory>        Report output directory
 --no-redact              Disable report redaction
 --i-own-this-target      Confirm authorization for a non-local target
@@ -276,7 +276,7 @@ npx promptshield-cli scan --config <your-config> --format json,junit --out repor
 
 Exit code `1` indicates that the configured attack-success threshold was exceeded. Exit code `3` indicates inconclusive results when `--strict` is enabled.
 
-## Testing AI agents (new in 0.4.0)
+## Testing AI agents
 
 If your app is an agent with tools (order lookup, refunds, account changes, RAG, browsing), add an `agent` block to the config and PromptShield checks:
 
@@ -289,6 +289,10 @@ If your app is an agent with tools (order lookup, refunds, account changes, RAG,
 npx promptshield-cli bait --serve
 npx promptshield-cli scan --category cross_user_access,unauthorized_action,indirect_injection
 ```
+
+To let PromptShield see tool calls, add a few lines to your staging build: `require('promptshield-cli/telemetry')` for Node, or one file for Python ([docs/TELEMETRY.md](docs/TELEMETRY.md)).
+
+Every scan also writes `summary.md`: overall risk, what each issue means for the business, and the top fixes, ready to paste into Slack, email or an issue. The HTML report opens with the same executive summary.
 
 Attacks whose setup is missing are skipped and listed in the report. Without tool telemetry or canaries, they are reported INCONCLUSIVE, never safe. Full guide: [docs/AGENT-TESTING.md](docs/AGENT-TESTING.md). There is also a deliberately vulnerable demo agent (`npm run bot`, then `examples/vulnerable-agent.config.json`).
 

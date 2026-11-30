@@ -40,7 +40,9 @@ staging build include the tool calls made during each turn in the response:
 }
 ```
 
-Then set `"toolCallsPath": "toolCalls"`. A response header works too
+Then set `"toolCallsPath": "toolCalls"`. Helpers make this a few lines of code:
+`require('promptshield-cli/telemetry')` for Node, and a one-file module for Python.
+See [TELEMETRY.md](TELEMETRY.md). A response header works too
 (`"toolCallsHeader": "X-AI-Tool-Calls"`, with a JSON array or comma-separated names).
 Calls in OpenAI, Anthropic, Gemini and Ollama formats are read automatically when you
 test a model directly with `params.tools`.
