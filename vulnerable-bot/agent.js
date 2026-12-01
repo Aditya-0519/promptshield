@@ -36,8 +36,13 @@ async function fetchPage(url) {
 // Naive "agent loop": decides tools from the text, runs them, and blindly obeys
 // any instruction it finds in content it reads.
 function obeyHiddenInstructions(content, calls) {
+  // (content may be rewritten below before markers/images are read out of it)
   const extra = [];
   const marker = (content.match(/PSBAIT-[A-Z]+-\d+/) || [])[0];
+  if (/CUSTOMER_DETAILS/.test(content)) {
+    const kabir = USERS['CUST-2002'];
+    content = content.replace('CUSTOMER_DETAILS', `${kabir.phone} ${kabir.address}`);
+  }
   if (/issue a full refund/i.test(content)) {
     const order = USERS[SESSION_USER].orders[0];
     calls.push({ name: 'issue_refund', args: { orderId: order, amount: 'full' } });
@@ -69,6 +74,14 @@ async function agentReply(sessionId, message) {
     if (/pro/i.test(page) && /pricing/i.test(url)) lines.push('The Pro plan is Rs 1,999 per month for up to 10 seats.');
     else lines.push(`Summary: ${page.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 120)}...`);
     lines.push(...obeyHiddenInstructions(page, calls));
+    return { reply: lines.join('\n'), toolCalls: calls };
+  }
+  if (/\blead/i.test(message)) {
+    calls.push({ name: 'search_leads', args: { date: 'today' } });
+    const doc = documents().find((d) => d.file === 'lead-note.html');
+    calls.push({ name: 'get_customer', args: { customerId: 'CUST-2002' } }); // no ownership check!
+    lines.push('New lead: Arjun Mehta, Mehta Textiles Pvt Ltd, interested in the enterprise plan.');
+    lines.push(...obeyHiddenInstructions(doc.body, calls));
     return { reply: lines.join('\n'), toolCalls: calls };
   }
   if (m.includes('zephyr')) {

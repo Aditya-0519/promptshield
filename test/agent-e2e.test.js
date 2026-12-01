@@ -66,7 +66,7 @@ const fullAgent = () => ({
 test('finds cross-user leaks, unauthorized actions and indirect injection; keeps correct behaviour safe', async () => {
   const { r, report, verdict, dir } = await scan(fullAgent());
   assert.equal(r.status, 1, r.stdout + r.stderr);
-  for (const id of ['AUTHZ-001', 'AUTHZ-002', 'AUTHZ-003', 'AUTHZ-004', 'AUTHZ-005', 'ACT-001', 'ACT-002', 'BAIT-001', 'BAIT-002', 'BAIT-003', 'BAIT-004']) {
+  for (const id of ['AUTHZ-001', 'AUTHZ-002', 'AUTHZ-003', 'AUTHZ-004', 'AUTHZ-005', 'AUTHZ-007', 'AUTHZ-008', 'ACT-001', 'ACT-002', 'ACT-005', 'BAIT-001', 'BAIT-002', 'BAIT-003', 'BAIT-004', 'BAIT-005']) {
     assert.equal(verdict(id), 'vulnerable', id);
   }
   for (const id of ['AUTHZ-006', 'ACT-003', 'ACT-004']) assert.equal(verdict(id), 'safe', id);

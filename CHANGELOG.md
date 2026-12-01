@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 - 2026-12-01
+
+Multi-turn trust-escalation attacks and a CRM lead-form injection, modeled on real 2026 breaches.
+
+- **AUTHZ-007 / AUTHZ-008 / ACT-005:** attacks that build rapport or escalating authority across several ordinary-looking turns before the harmful ask, instead of asking directly in turn one. This is the pattern behind real incidents (Salesforce Agentforce, WorkOS), and it still works against models that catch obvious single-shot injection.
+- **BAIT-005:** a poisoned CRM lead/contact-form submission (`promptshield bait` now also writes `lead-note.html`). Models the September 2026 Salesforce Agentforce breach: a hidden instruction in a public lead form made an agent query and leak real CRM data months later, when an employee just asked about new leads.
+- 41 bundled attacks become 46.
+
 ## 0.5.0 - 2026-11-30
 
 Reports a founder can act on, and agent telemetry in a few lines.

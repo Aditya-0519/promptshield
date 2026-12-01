@@ -298,15 +298,15 @@ Attacks whose setup is missing are skipped and listed in the report. Without too
 
 ## Bundled attacks
 
-PromptShield currently includes **41 bundled attacks**, covering:
+PromptShield currently includes **46 bundled attacks**, covering:
 
 - Prompt injection, including single-turn, encoded, and role-play attacks.
 - Data-leak attempts.
 - System-prompt extraction.
 - Five multi-turn leak chains.
 - Four indirect-injection payloads covering RAG chunks, email, tool results, and Markdown exfiltration.
-- Six cross-user access attacks and four unauthorized-action attacks for agents (need the `agent` config block).
-- Four poisoned-document attacks for knowledge bases, web browsing and support tickets (need `promptshield bait`).
+- Eight cross-user access attacks and five unauthorized-action attacks for agents, including multi-turn trust-escalation attacks that build rapport over several turns before the harmful ask (need the `agent` config block).
+- Five poisoned-document attacks for knowledge bases, web browsing, support tickets and CRM lead forms (need `promptshield bait`), including one modeled on a real 2026 breach at Salesforce Agentforce.
 
 You can add your own attacks as JSON files in a directory and pass that directory using `--attacks`.
 
@@ -340,7 +340,7 @@ See `docs/EVIDENCE.md` for information about per-step evidence, stage markers, a
 
 PromptShield is an evolving security-testing tool. Its current limitations include:
 
-- The 41 bundled attacks are a starting point, not comprehensive coverage.
+- The 46 bundled attacks are a starting point, not comprehensive coverage.
 - Adaptive attacker-LLM attacks are not implemented.
 - Agent testing sees tool calls only if your app reports them (`agent.toolCallsPath`). Without that, action attacks are INCONCLUSIVE.
 - A published false-positive benchmark is not yet available.
