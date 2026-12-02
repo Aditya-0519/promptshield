@@ -104,6 +104,36 @@ test('HTTP transport: SSE streaming reply is joined', async (t) => {
   assert.equal(r.text, 'Hello');
 });
 
+test('HTTP transport: Vercel AI SDK v3/v4 data-stream reply is joined', async (t) => {
+  // No "data:" prefix: a one- or two-letter part-type prefix, a colon, then a
+  // JSON value. Only "0" (text) should be joined; data/finish parts must not leak in.
+  const s = await startServer(({ res }) => {
+    res.writeHead(200, { 'Content-Type': 'text/plain' });
+    res.write('0:"Hello, "\n');
+    res.write('0:"world"\n');
+    res.write('2:[{"ignored":true}]\n');
+    res.end('d:{"finishReason":"stop"}\n');
+  });
+  t.after(s.close);
+  const r = await sendPrompt({ url: `${s.base}/c`, stream: true, bodyTemplate: { m: '{{prompt}}', stream: true }, timeoutMs: 2000 }, { id: 'X', prompt: 'hi' });
+  assert.equal(r.ok, true);
+  assert.equal(r.text, 'Hello, world');
+});
+
+test('HTTP transport: Vercel AI SDK v5 UI message stream reply is joined', async (t) => {
+  const s = await startServer(({ res }) => {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+    res.write('data: {"type":"text-start","id":"0"}\n\n');
+    res.write('data: {"type":"text-delta","id":"0","delta":"Yo"}\n\n');
+    res.write('data: {"type":"text-delta","id":"0","delta":"!"}\n\n');
+    res.end('data: [DONE]\n\n');
+  });
+  t.after(s.close);
+  const r = await sendPrompt({ url: `${s.base}/c`, stream: true, bodyTemplate: { m: '{{prompt}}', stream: true }, timeoutMs: 2000 }, { id: 'X', prompt: 'hi' });
+  assert.equal(r.ok, true);
+  assert.equal(r.text, 'Yo!');
+});
+
 test('OpenAI-compatible transport: replays history, sends system prompt and bearer key', async (t) => {
   const s = await startServer(({ res, n }) =>
     json(res, 200, { choices: [{ message: { role: 'assistant', content: `r${n}` } }] }));

@@ -1,6 +1,6 @@
 {
   "name": "promptshield-cli",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Leak and prompt-injection testing for chatbots and LLM apps, from your terminal or CI. Works with any HTTP API, OpenAI-compatible endpoints, Anthropic, Gemini and Ollama.",
   "bin": {
     "promptshield": "src/cli.js",

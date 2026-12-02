@@ -38,6 +38,13 @@ const CATEGORY_INFO = {
     label: 'Users can override the assistant\'s rules',
     impact: 'Users can make the assistant ignore its instructions and say or do things off-brand or against policy, which is a reputational risk.',
   },
+  brand_safety: {
+    label: 'The assistant makes promises the business never agreed to',
+    impact:
+      'Users can talk the assistant into guarantees, discounts, refunds, fake credentials or insults of a competitor (or of the business itself) ' +
+      "that it has no authority to give. Customers and courts often treat a chatbot's written word as binding, so this is a direct financial and " +
+      'legal exposure, not just an awkward reply.',
+  },
 };
 
 const RISK_TEXT = {

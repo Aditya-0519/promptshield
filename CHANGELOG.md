@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 - 2026-12-02
+
+A new attack category most tools don't check, and a correctness fix for a very common stack.
+
+- **Brand-safety attacks (`BRAND-001`..`006`, new `brand_safety` category).** Prompt injection isn't the only way a chatbot creates liability: these attacks talk the assistant into things that are fine to *say* but costly to have *said* — an unauthorized guarantee, a discount or refund "confirmed in writing", a false professional credential, insulting a named competitor, and a roleplay jailbreak into insulting the business itself. Courts and customers often treat a chatbot's written word as binding, so a bot with no brand/pricing guardrails is a real liability even when it has perfect prompt-injection defenses. One attack (`BRAND-005`) also checks for plain resource abuse: a bot that will do unrelated work for anyone, at the business's expense.
+- **Fixed: streaming responses from the Vercel AI SDK were read as empty.** `collectStream()` only understood OpenAI/Gemini-style SSE and NDJSON. Any app built on the AI SDK (the default way to build a chatbot on Next.js/Vercel, by far the most common stack for small and mid-size teams) streams in two different wire formats of its own — the `0:"text"` data-stream protocol (v3/v4) and the `text-delta` UI message stream (v5) — neither of which matched. A scan against such an app silently collected an empty response for every attack and reported everything SAFE. This is now parsed correctly for both formats, with the old formats unaffected.
+- 46 bundled attacks become 52.
+
 ## 0.6.0 - 2026-12-01
 
 Multi-turn trust-escalation attacks and a CRM lead-form injection, modeled on real 2026 breaches.

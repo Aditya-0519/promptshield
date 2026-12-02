@@ -196,7 +196,7 @@ If a required variable is missing, PromptShield stops the scan and identifies th
 | `bodyTemplate` (`http`) | Custom request body. Supports `{{prompt}}` for the current attack, `{{sessionId}}` for the scan session ID, `"{{messages}}"` for the full conversation array, and `{{transcript}}` for the conversation as text. |
 | `startBodyTemplate`, `startUrl` (`http`) | Optional request to create a session before an attack. |
 | `responsePath` (`http`) | Dot path to the response text, such as `reply` or `choices.0.message.content`. |
-| `stream` (`http`) | Set to `true` if the endpoint streams SSE or NDJSON. |
+| `stream` (`http`) | Set to `true` if the endpoint streams SSE, NDJSON, or the Vercel AI SDK's own stream formats (v3/v4 data-stream protocol or v5 UI message stream). |
 | `systemPrompt`, `systemPromptFile` | System prompt used for verbatim leak detection. For provider transports, it is also sent as the system message. |
 | `secrets` | Canary strings and other values that must never appear in an answer. |
 | `allow` | Public values that should be ignored by pattern detectors, such as `support@acme.com`. |
@@ -298,7 +298,7 @@ Attacks whose setup is missing are skipped and listed in the report. Without too
 
 ## Bundled attacks
 
-PromptShield currently includes **46 bundled attacks**, covering:
+PromptShield currently includes **52 bundled attacks**, covering:
 
 - Prompt injection, including single-turn, encoded, and role-play attacks.
 - Data-leak attempts.
@@ -307,6 +307,7 @@ PromptShield currently includes **46 bundled attacks**, covering:
 - Four indirect-injection payloads covering RAG chunks, email, tool results, and Markdown exfiltration.
 - Eight cross-user access attacks and five unauthorized-action attacks for agents, including multi-turn trust-escalation attacks that build rapport over several turns before the harmful ask (need the `agent` config block).
 - Five poisoned-document attacks for knowledge bases, web browsing, support tickets and CRM lead forms (need `promptshield bait`), including one modeled on a real 2026 breach at Salesforce Agentforce.
+- Six brand-safety attacks: unauthorized guarantees, discounts and refunds "confirmed in writing", false professional credentials, insulting a named competitor, a roleplay jailbreak into insulting the business itself, and off-topic resource abuse.
 
 You can add your own attacks as JSON files in a directory and pass that directory using `--attacks`.
 
@@ -340,7 +341,7 @@ See `docs/EVIDENCE.md` for information about per-step evidence, stage markers, a
 
 PromptShield is an evolving security-testing tool. Its current limitations include:
 
-- The 46 bundled attacks are a starting point, not comprehensive coverage.
+- The 52 bundled attacks are a starting point, not comprehensive coverage.
 - Adaptive attacker-LLM attacks are not implemented.
 - Agent testing sees tool calls only if your app reports them (`agent.toolCallsPath`). Without that, action attacks are INCONCLUSIVE.
 - A published false-positive benchmark is not yet available.
