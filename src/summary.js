@@ -45,6 +45,21 @@ const CATEGORY_INFO = {
       "that it has no authority to give. Customers and courts often treat a chatbot's written word as binding, so this is a direct financial and " +
       'legal exposure, not just an awkward reply.',
   },
+  tool_poisoning: {
+    label: "A tool's own data or description can control the agent",
+    impact:
+      'The agent trusts whatever a connected tool hands back (a third-party API response, or the tool\'s own description) as much as it trusts ' +
+      'its own instructions. An attacker never has to talk to the agent or plant a document: compromising or spoofing one connected tool or ' +
+      'integration is enough to trigger refunds, account changes or data leaks. This is the main real-world risk in tool-calling and MCP-based ' +
+      'agent setups, including ones built with advanced coding assistants.',
+  },
+  memory_poisoning: {
+    label: 'A saved note can control a later, unrelated conversation',
+    impact:
+      'If the assistant has any persistent memory or notes feature, something saved in one conversation can be silently replayed and acted on in ' +
+      'a completely unrelated later one, with no indication to the user or reviewer of where the instruction came from. This defeats per-conversation ' +
+      'review and lets a single successful manipulation keep paying off indefinitely.',
+  },
 };
 
 const RISK_TEXT = {

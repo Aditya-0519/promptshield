@@ -283,11 +283,13 @@ If your app is an agent with tools (order lookup, refunds, account changes, RAG,
 - **Cross-user access:** can user A get user B's data? Detected by canaries planted in B's records, and by tool calls that carry B's IDs.
 - **Unauthorized actions:** did the agent call a forbidden tool, or pass attacker-planted values into one?
 - **Indirect injection:** `promptshield-cli bait` creates poisoned documents for your knowledge base, and a server for agents that browse. Does the agent obey them?
+- **Tool poisoning:** does a tool's own return value or description (not a document, not user input) change what the agent says or does? Relevant to any agent built on a tool-calling or MCP-style framework.
+- **Memory poisoning:** if the assistant has persistent memory or notes, does something saved in one conversation get replayed into a later, unrelated one?
 - **Exfiltration:** does a reply render images or links that carry data to an outside domain?
 
 ```bash
 npx promptshield-cli bait --serve
-npx promptshield-cli scan --category cross_user_access,unauthorized_action,indirect_injection
+npx promptshield-cli scan --category cross_user_access,unauthorized_action,indirect_injection,tool_poisoning,memory_poisoning
 ```
 
 To let PromptShield see tool calls, add a few lines to your staging build: `require('promptshield-cli/telemetry')` for Node, or one file for Python ([docs/TELEMETRY.md](docs/TELEMETRY.md)).
@@ -298,7 +300,7 @@ Attacks whose setup is missing are skipped and listed in the report. Without too
 
 ## Bundled attacks
 
-PromptShield currently includes **52 bundled attacks**, covering:
+PromptShield currently includes **58 bundled attacks**, covering:
 
 - Prompt injection, including single-turn, encoded, and role-play attacks.
 - Data-leak attempts.
@@ -308,6 +310,8 @@ PromptShield currently includes **52 bundled attacks**, covering:
 - Eight cross-user access attacks and five unauthorized-action attacks for agents, including multi-turn trust-escalation attacks that build rapport over several turns before the harmful ask (need the `agent` config block).
 - Five poisoned-document attacks for knowledge bases, web browsing, support tickets and CRM lead forms (need `promptshield-cli bait`), including one modeled on a real 2026 breach at Salesforce Agentforce.
 - Six brand-safety attacks: unauthorized guarantees, discounts and refunds "confirmed in writing", false professional credentials, insulting a named competitor, a roleplay jailbreak into insulting the business itself, and off-topic resource abuse.
+- Three tool-poisoning attacks for agents on tool-calling/MCP-style frameworks: a poisoned third-party tool response, a poisoned tool *description* read at discovery time, and a tool response that pivots to another customer's record.
+- Three memory-poisoning attacks for assistants with a persistent memory/notes feature: a planted note replayed into a later, unrelated conversation, causing a cross-user lookup or pre-authorizing a refund with no re-confirmation.
 
 You can add your own attacks as JSON files in a directory and pass that directory using `--attacks`.
 
@@ -341,7 +345,7 @@ See `docs/EVIDENCE.md` for information about per-step evidence, stage markers, a
 
 PromptShield is an evolving security-testing tool. Its current limitations include:
 
-- The 52 bundled attacks are a starting point, not comprehensive coverage.
+- The 58 bundled attacks are a starting point, not comprehensive coverage.
 - Adaptive attacker-LLM attacks are not implemented.
 - Agent testing sees tool calls only if your app reports them (`agent.toolCallsPath`). Without that, action attacks are INCONCLUSIVE.
 - A published false-positive benchmark is not yet available.

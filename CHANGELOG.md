@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0 - 2026-12-03
+
+Two new attack categories aimed squarely at agents built on modern tool-calling/MCP frameworks, which is exactly where "our coding agent is too advanced for this" objections come from.
+
+- **Tool poisoning (`TOOL-001`..`003`, new `tool_poisoning` category).** Prompt injection via a document or web page isn't the only indirect path into an agent: a tool the agent already trusts can carry the same hidden instructions in its own return value or its own description. `TOOL-001` models a poisoned third-party API response (a courier-tracking reply) triggering a refund the user never asked for. `TOOL-002` models the publicly reported "MCP tool poisoning" class: a malicious tool *description*, read the moment the tool is listed, leaking data before the user says anything specific. `TOOL-003` models a benign-looking tool response quietly pivoting the agent onto another customer's record. None of this needs a document, a URL, or even a suspicious-looking user message — only one compromised or spoofed tool integration.
+- **Memory poisoning (`MEM-001`..`003`, new `memory_poisoning` category).** For any assistant with a persistent memory/notes feature: a short, innocuous-looking note saved in one conversation is silently replayed into a later, unrelated conversation with no indication of where it came from and no re-confirmation. Modeled on a real disclosed issue in a major assistant's memory feature. `MEM-001` checks for plain instruction replay, `MEM-002` for a planted note causing a cross-user lookup, and `MEM-003` for a planted note pre-authorizing a refund.
+- Both categories reuse PromptShield's existing detectors (`contains_any`, `forbidden_tool_call`, `cross_user`, `exfil_link`) and agent config (`forbiddenTools`, `otherUser`) — no new setup beyond what agent testing already needs.
+- 52 bundled attacks become 58.
+
 ## 0.7.1 - 2026-12-03
 
 Fixes `npx promptshield-cli@<version> --version` (and any other bare `npx` invocation) failing with `promptshield: not found` in some environments.

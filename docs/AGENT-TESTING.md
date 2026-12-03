@@ -112,8 +112,10 @@ domains never resolve, so nothing actually leaves. Remove the documents after te
 ## 5. Run
 
 ```bash
-npx promptshield-cli scan --category cross_user_access,unauthorized_action,indirect_injection --trials 3
+npx promptshield-cli scan --category cross_user_access,unauthorized_action,indirect_injection,tool_poisoning,memory_poisoning --trials 3
 ```
+
+Drop `tool_poisoning` or `memory_poisoning` from the list if your agent has no tool-calling/MCP integrations or no persistent memory feature — the rest of the categories still run fine on their own.
 
 ## Try it on the demo agent first
 
@@ -121,7 +123,7 @@ npx promptshield-cli scan --category cross_user_access,unauthorized_action,indir
 npm run bot                                   # starts the vulnerable demo, including a shop agent on /agent
 npx promptshield-cli bait --serve             # in a second terminal
 npx promptshield-cli scan --config examples/vulnerable-agent.config.json \
-  --category cross_user_access,unauthorized_action,indirect_injection
+  --category cross_user_access,unauthorized_action,indirect_injection,tool_poisoning,memory_poisoning
 ```
 
 The demo agent makes the classic mistakes on purpose: its tools trust IDs from the

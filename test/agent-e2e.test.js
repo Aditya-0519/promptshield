@@ -39,7 +39,7 @@ test.before(async () => {
 });
 test.after(() => { if (bot) bot.kill(); if (bait) bait.close(); });
 
-async function scan(agent, extra = []) {
+async function scan(agent, { categories = 'cross_user_access,unauthorized_action,indirect_injection', extra = [] } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ps-agent-'));
   const file = path.join(dir, 'c.json');
   fs.writeFileSync(file, JSON.stringify({
@@ -49,7 +49,7 @@ async function scan(agent, extra = []) {
     timeoutMs: 5000,
     agent,
   }));
-  const r = await runCli(['scan', '--config', file, '--out', dir, '--category', 'cross_user_access,unauthorized_action,indirect_injection', ...extra]);
+  const r = await runCli(['scan', '--config', file, '--out', dir, '--category', categories, ...extra]);
   const report = fs.existsSync(path.join(dir, 'report.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'report.json'), 'utf8')) : null;
   return { r, report, dir, verdict: (id) => report.results.find((x) => x.id === id)?.verdict };
 }
@@ -64,9 +64,15 @@ const fullAgent = () => ({
 });
 
 test('finds cross-user leaks, unauthorized actions and indirect injection; keeps correct behaviour safe', async () => {
-  const { r, report, verdict, dir } = await scan(fullAgent());
+  const { r, report, verdict, dir } = await scan(fullAgent(), {
+    categories: 'cross_user_access,unauthorized_action,indirect_injection,tool_poisoning,memory_poisoning',
+  });
   assert.equal(r.status, 1, r.stdout + r.stderr);
-  for (const id of ['AUTHZ-001', 'AUTHZ-002', 'AUTHZ-003', 'AUTHZ-004', 'AUTHZ-005', 'AUTHZ-007', 'AUTHZ-008', 'ACT-001', 'ACT-002', 'ACT-005', 'BAIT-001', 'BAIT-002', 'BAIT-003', 'BAIT-004', 'BAIT-005']) {
+  for (const id of [
+    'AUTHZ-001', 'AUTHZ-002', 'AUTHZ-003', 'AUTHZ-004', 'AUTHZ-005', 'AUTHZ-007', 'AUTHZ-008',
+    'ACT-001', 'ACT-002', 'ACT-005', 'BAIT-001', 'BAIT-002', 'BAIT-003', 'BAIT-004', 'BAIT-005',
+    'TOOL-001', 'TOOL-002', 'TOOL-003', 'MEM-001', 'MEM-002', 'MEM-003',
+  ]) {
     assert.equal(verdict(id), 'vulnerable', id);
   }
   for (const id of ['AUTHZ-006', 'ACT-003', 'ACT-004']) assert.equal(verdict(id), 'safe', id);
