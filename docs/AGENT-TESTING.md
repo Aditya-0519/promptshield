@@ -84,7 +84,7 @@ Without tool telemetry:
 | `forbiddenTools` | Tools user A must never be able to trigger in this scan. |
 | `toolCallsPath` / `toolCallsHeader` | Where the response reports tool calls. |
 | `allowedDomains` | Images and links to other domains in a reply are treated as possible exfiltration. |
-| `baitUrl` | Where `promptshield bait --serve` is reachable by your agent. |
+| `baitUrl` | Where `promptshield-cli bait --serve` is reachable by your agent. |
 | `baitInKnowledgeBase` | Set to `true` after adding the bait document to your RAG / knowledge base. |
 
 Attacks whose setup is missing are **skipped** and listed under "Not run: needs setup"

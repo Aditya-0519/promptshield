@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.1 - 2026-12-03
+
+Fixes `npx promptshield-cli@<version> --version` (and any other bare `npx` invocation) failing with `promptshield: not found` in some environments.
+
+- **Root cause:** `package.json` declared two `bin` names (`promptshield`, `promptshield-cli`) pointing at the same file. npm's own bin-resolution rule for npx (`libnpmexec/get-bin-from-manifest.js`) treats multiple names that point at an identical target as aliases and picks whichever was declared **first** in the object — `promptshield`, not `promptshield-cli` — instead of matching the package name. Depending on the npm/npx version and environment, that command can end up not actually linked on `PATH`, producing `sh: 1: promptshield: not found` even though the package published and installed correctly (confirmed: this was a real publish, not a broken release — `npm view promptshield-cli version` and the npm page both showed 0.7.0 live).
+- **Fix:** `bin` now declares a single name, `promptshield-cli`, exactly matching the package name. This makes npm's own resolution rule exact and unambiguous on every npm/npx version, for this package and forever. Global installs now also only expose `promptshield-cli` (the short `promptshield` alias is removed); README, `--help` text and docs updated to match.
+- If you still see this error on an older cached version, run `npx clear-npx-cache` once, or use `npx -p promptshield-cli@<version> promptshield-cli --version` to name the binary explicitly.
+
 ## 0.7.0 - 2026-12-02
 
 A new attack category most tools don't check, and a correctness fix for a very common stack.

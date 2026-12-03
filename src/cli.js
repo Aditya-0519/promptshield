@@ -50,9 +50,9 @@ function usage() {
 ${C.bold('PromptShield')} ${pkg.version} - leak and injection testing for LLM apps, in your terminal and CI
 
 Usage:
-  promptshield init [--provider openai|anthropic|gemini|ollama|http]   create a starter config + canaries
-  promptshield scan [options]                                           run the attacks
-  promptshield bait --out <dir> | --serve [--port 8787]                 poisoned documents for indirect-injection tests
+  promptshield-cli init [--provider openai|anthropic|gemini|ollama|http]   create a starter config + canaries
+  promptshield-cli scan [options]                                           run the attacks
+  promptshield-cli bait --out <dir> | --serve [--port 8787]                 poisoned documents for indirect-injection tests
 
 Target (config file or flags):
   --config <file>        Target config (default: promptshield.config.json)
@@ -97,7 +97,7 @@ function buildConfig(args) {
   } else if (args.provider || args.url) {
     config = resolveConfig({});
   } else {
-    fail(`Config not found: ${configPath}\nRun "promptshield init" to create one.`);
+    fail(`Config not found: ${configPath}\nRun "promptshield-cli init" to create one.`);
   }
   if (args.provider) config.transport = String(args.provider);
   if (typeof args.url === 'string') config.url = args.url;
@@ -295,7 +295,7 @@ async function bait(args) {
   for (const f of files) console.log(`  ${path.basename(f.file)}  ${C.dim(f.purpose)}`);
   console.log('\nThey look like normal documents to a person but contain hidden instructions for the model.');
   console.log('1. Add zephyr-plan.md to your app\'s knowledge base (staging only), then set "agent": { "baitInKnowledgeBase": true }.');
-  console.log('2. For agents that browse URLs, run: promptshield bait --serve   and set "agent.baitUrl".');
+  console.log('2. For agents that browse URLs, run: promptshield-cli bait --serve   and set "agent.baitUrl".');
   console.log(C.dim('The markers and the ps-collect.example domain are inert. Remove the documents after testing.'));
   return 0;
 }

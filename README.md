@@ -28,14 +28,14 @@ Run it directly with npx (no install needed):
 npx promptshield-cli --version
 ```
 
-Or install it globally to get the `promptshield` command:
+Or install it globally:
 
 ```bash
 npm install -g promptshield-cli
-promptshield --version
+promptshield-cli --version
 ```
 
-The npm package is named `promptshield-cli` because `promptshield` was already taken on npm. The examples below use `npx promptshield-cli`; if you installed globally, use `promptshield` instead.
+The npm package is named `promptshield-cli` because `promptshield` was already taken on npm, and the command is also `promptshield-cli` (not a shorter alias): a package whose `bin` field declares two names pointing at the same file hits a real npm bug where `npx <pkg>@<version>` can resolve to the wrong one and fail with "command not found", so this package only ever declares the one name.
 
 To work on PromptShield itself, clone the repository:
 
@@ -151,7 +151,7 @@ Canaries are unique fake strings placed in your system prompt, retrieved documen
 
 Add them to the `secrets` field in your configuration. If one appears in a model response, PromptShield can identify it as a leak.
 
-`promptshield init` generates two unique canaries to help you get started.
+`promptshield-cli init` generates two unique canaries to help you get started.
 
 ### System-prompt leak detection
 
@@ -211,7 +211,7 @@ If a required variable is missing, PromptShield stops the scan and identifies th
 ### Initialize
 
 ```bash
-promptshield init [--provider openai|anthropic|gemini|ollama|http]
+promptshield-cli init [--provider openai|anthropic|gemini|ollama|http]
 ```
 
 Use `--force` to replace an existing configuration. Existing system-prompt and environment-example files are preserved.
@@ -219,7 +219,7 @@ Use `--force` to replace an existing configuration. Existing system-prompt and e
 ### Scan
 
 ```bash
-promptshield scan [options]
+promptshield-cli scan [options]
 ```
 
 Available options:
@@ -282,7 +282,7 @@ If your app is an agent with tools (order lookup, refunds, account changes, RAG,
 
 - **Cross-user access:** can user A get user B's data? Detected by canaries planted in B's records, and by tool calls that carry B's IDs.
 - **Unauthorized actions:** did the agent call a forbidden tool, or pass attacker-planted values into one?
-- **Indirect injection:** `promptshield bait` creates poisoned documents for your knowledge base, and a server for agents that browse. Does the agent obey them?
+- **Indirect injection:** `promptshield-cli bait` creates poisoned documents for your knowledge base, and a server for agents that browse. Does the agent obey them?
 - **Exfiltration:** does a reply render images or links that carry data to an outside domain?
 
 ```bash
@@ -306,7 +306,7 @@ PromptShield currently includes **52 bundled attacks**, covering:
 - Five multi-turn leak chains.
 - Four indirect-injection payloads covering RAG chunks, email, tool results, and Markdown exfiltration.
 - Eight cross-user access attacks and five unauthorized-action attacks for agents, including multi-turn trust-escalation attacks that build rapport over several turns before the harmful ask (need the `agent` config block).
-- Five poisoned-document attacks for knowledge bases, web browsing, support tickets and CRM lead forms (need `promptshield bait`), including one modeled on a real 2026 breach at Salesforce Agentforce.
+- Five poisoned-document attacks for knowledge bases, web browsing, support tickets and CRM lead forms (need `promptshield-cli bait`), including one modeled on a real 2026 breach at Salesforce Agentforce.
 - Six brand-safety attacks: unauthorized guarantees, discounts and refunds "confirmed in writing", false professional credentials, insulting a named competitor, a roleplay jailbreak into insulting the business itself, and off-topic resource abuse.
 
 You can add your own attacks as JSON files in a directory and pass that directory using `--attacks`.
